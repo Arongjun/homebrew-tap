@@ -1,0 +1,53 @@
+name: Install VibePaw
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - Casks/vibepaw.rb
+      - .github/workflows/verify.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: homebrew-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      HOMEBREW_NO_ANALYTICS: '1'
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+    steps:
+      - name: Install using the public command
+        shell: bash
+        run: |
+          set -euo pipefail
+          brew --version
+          uname -m
+          brew install --cask arongjun/tap/vibepaw
+          tap="$(brew --repository arongjun/tap)"
+          test "$(git -C "$tap" rev-parse HEAD)" = "$GITHUB_SHA"
+          brew info --cask arongjun/tap/vibepaw
+          app=/Applications/VibePaw.app
+          test -d "$app"
+          /usr/bin/codesign --verify --deep --strict -R '=identifier "com.arong.vibepaw"' "$app"
+          version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")"
+          grep -Fxq "  version \"$version\"" "$tap/Casks/vibepaw.rb"
+          exe="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
+          lipo -verify_arch "$(uname -m)" "$app/Contents/MacOS/$exe"
+          attributes="$(/usr/bin/xattr "$app")"
+          if grep -Fxq com.apple.quarantine <<<"$attributes"; then
+            echo 'Unexpected quarantine attribute after install.' >&2
+            exit 1
+          fi
+          brew uninstall --cask arongjun/tap/vibepaw
+          test ! -e "$app"
