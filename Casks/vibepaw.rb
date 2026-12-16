@@ -12,7 +12,6 @@ cask "vibepaw" do
   homepage "https://vibepaw.app/"
 
   auto_updates true
-  depends_on macos: ">= :catalina"
 
   app "VibePaw.app"
 

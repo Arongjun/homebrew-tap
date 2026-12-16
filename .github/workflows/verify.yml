@@ -43,7 +43,7 @@ jobs:
           version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")"
           grep -Fxq "  version \"$version\"" "$tap/Casks/vibepaw.rb"
           exe="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
-          lipo -verify_arch "$(uname -m)" "$app/Contents/MacOS/$exe"
+          lipo "$app/Contents/MacOS/$exe" -verify_arch "$(uname -m)"
           attributes="$(/usr/bin/xattr "$app")"
           if grep -Fxq com.apple.quarantine <<<"$attributes"; then
             echo 'Unexpected quarantine attribute after install.' >&2
