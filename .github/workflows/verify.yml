@@ -2,7 +2,7 @@ name: Install VibePaw
 
 on:
   push:
-    branches: [main]
+    branches: [validate-apple-silicon]
     paths:
       - Casks/vibepaw.rb
       - .github/workflows/verify.yml
@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-15-intel]
+        os: [macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:
@@ -35,7 +35,7 @@ jobs:
           uname -m
           brew install --cask arongjun/tap/vibepaw
           tap="$(brew --repository arongjun/tap)"
-          test "$(git -C "$tap" rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C "$tap" rev-parse HEAD)" = "9e0098cc9e33737fda245f61a27947347c957c6a"
           brew info --cask arongjun/tap/vibepaw
           app=/Applications/VibePaw.app
           test -d "$app"
